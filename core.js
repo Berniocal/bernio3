@@ -21,7 +21,7 @@ function createFX500(){
  while(rank[s.ops.at(-1)]&&(rank[s.ops.at(-1)]>rank[op]||rank[s.ops.at(-1)]===rank[op]))reduce();
  if(levels([...s.ops,op])>6)throw Error('-L-');s.ops.push(op);show(s.values.at(-1));s.pending=true;s.repeat=null;
  }
- function enterDigit(k){s.percentBase=null;if(s.fresh&&!s.pending&&!s.ops.length&&!s.parts)s.repeat=null;if(s.fresh&&!s.parts)s.coordPair=false;if(s.parts){const i=s.parts.length-1,p=s.parts;if(s.fresh){p[i]=k==='.'?'0.':k;s.fresh=false;}else if(k!=='.'||!p[i].includes('.')){if(p[i].length<10)p[i]+=k;}s.pending=false;return;}if(s.fresh)clearViews();if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<(equationIndicator(s)?6:10))s.entry=s.entry==='0'?k:s.entry+k;}s.pending=false;}
+ function enterDigit(k){s.percentBase=null;if(s.fresh&&!s.pending&&!s.ops.length&&!s.parts)s.repeat=null;if(s.fresh&&!s.parts)s.coordPair=false;if(s.parts){const i=s.parts.length-1,p=s.parts;if(s.fresh){p[i]=k==='.'?'0.':k;s.fresh=false;}else if(k!=='.'||!p[i].includes('.')){if(p[i].length<10)p[i]+=k;}s.pending=false;return;}if(s.fresh)clearViews();if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<(equationIndicator(s)?6:10))s.entry=s.entry==='0'?k:s.entry==='-0'?'-'+k:s.entry+k;}s.pending=false;}
  function unary(k,shift){
  const x=read(),toRad=angleFactor();
  if(['sin','cos','tan'].includes(k)&&s.hyp){s.hyp=false;show(Math[(shift?'a':'')+k+'h'](x));s.pending=false;return true;}
@@ -94,7 +94,7 @@ function createFX500(){
  if(/^\d$/.test(k)||k==='.'){enterDigit(k);return;}
  if(k==='exp'){if(sh){show(Math.PI);s.pending=false;return;}if(s.fresh){clearViews();s.entry='1';s.fresh=false;s.repeat=null;}if(!s.entry.includes('e'))s.entry=(s.entry==='0'?'1':s.entry)+'e';s.pending=false;return;}
  if(k==='neg'&&!sh&&!s.parts&&s.entry.includes('e')&&!s.fresh){s.entry=s.entry.replace(/e(-?)(\d*)$/,(_,m,d)=>'e'+(m?'':'-')+d);return;}
- if(k==='neg'&&!sh){if(s.parts)s.parts[0]=s.parts[0].startsWith('-')?s.parts[0].slice(1):'-'+s.parts[0];else s.entry=s.entry.startsWith('-')?s.entry.slice(1):'-'+s.entry;s.pending=false;return;}
+ if(k==='neg'&&!sh){if(!s.parts&&s.fresh&&(s.pending||Number(s.entry)===0)){s.entry='-0';s.fresh=false;s.pending=false;s.repeat=null;return;}if(s.parts)s.parts[0]=s.parts[0].startsWith('-')?s.parts[0].slice(1):'-'+s.parts[0];else s.entry=s.entry.startsWith('-')?s.entry.slice(1):'-'+s.entry;s.pending=false;return;}
  if(k==='hyp'){s.hyp=true;if(sh)s.shift=true;return;}
  if(k==='frac'){
    if(sh){const v=read(),improper=!s.improper;show(v);s.view='frac';s.improper=improper;return;}
