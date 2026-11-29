@@ -1,5 +1,5 @@
 /* Bernio 3 standalone – no other cache is touched. */
-const PREFIX='bernio3-pwa-',CACHE=PREFIX+'v4',BASE=new URL(self.registration.scope);
+const PREFIX='bernio3-pwa-',CACHE=PREFIX+'v5',BASE=new URL(self.registration.scope);
 const files=['index.html','core.js?v=7','lcd.js?v=1','exam.js?v=1','manifest.webmanifest','icon.svg','icon-192.svg','icon-192.png','icon-512.png','icon-maskable.png'];
 const urls=files.map(p=>new URL(p,BASE).href),canonical=urls[0];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(urls.map(u=>new Request(u,{cache:'reload'})));await self.skipWaiting();})()));
