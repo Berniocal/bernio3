@@ -12,7 +12,7 @@ async function testPWA(sw,html,URL){
  async function lifecycle(k){let promise;handlers[k]({waitUntil:p=>promise=p});await promise;}
  async function req(url,method='GET'){let p;handlers.fetch({request:new Req(url,{method}),respondWith:x=>p=x});return p?await p:null;}
  await lifecycle('install');await lifecycle('activate');
- check('10 precache files',map.get('bernio3-pwa-v4').size===10);
+ check('10 precache files',map.get('bernio3-pwa-v5').size===10);
  check('Bernio 2 cache preserved',map.has('bernio2-pwa-v6'));
  check('Bernio cache preserved',map.has('calc-static-v81'));
  check('only old Bernio 3 cache deleted',deleted.length===1&&deleted[0]==='bernio3-pwa-old');
