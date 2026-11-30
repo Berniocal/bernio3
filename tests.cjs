@@ -162,3 +162,7 @@ near(['8','neg','shift','/','3','='],-2);
 assert.equal(fmt(1.005,'FIX',2),'1.01');
 assert.equal(fmt(-1.005,'FIX',2),'-1.01');
 console.log('175 core and LCD checks passed');
+
+// Mathematical domain and precision regression tests.
+for(const seq of [["9","0","tan"],["2","7","0","tan"],["9","0","neg","tan"],["mode","6","1","0","0","tan"],["mode","5","shift","exp","/","2","=","tan"],["0","log"],["1","neg","log"],["0","ln"],["1","neg","ln"],["1","/","0","="],["0","/","0","="],["0","shift","min"],["1","neg","sqrt"],["2","shift","sin"],["2","shift","cos"],["1","hyp","shift","tan"],["0","hyp","shift","cos"],["0","shift","*","0","="],["0","shift","*","1","neg","="],["2",".","5","shift","mr"]])assert.equal(run(seq).error,'-E-',seq.join(' '));
+for(const [seq,v] of [[["1","8","0","sin"],0],[["9","0","cos"],0],[["1","8","0","tan"],0],[["4","5","tan"],1],[["mode","6","1","0","0","cos"],0],[["mode","5","shift","exp","sin"],0],[["1","exp","1","6","neg","sin"],1.7453292519943296e-18],[["1","0","0","log"],2],[["1","ln"],0],[["0","shift","mr"],1],[["1","/","1","exp","1","2","neg","="],1000000000000]]){const r=run(seq);assert.equal(r.error,'',seq.join(' '));assert.ok(Math.abs(Number(r.entry)-v)<=1e-12*Math.max(Math.abs(v),1e-300),seq.join(' '));}

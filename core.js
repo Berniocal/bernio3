@@ -1,4 +1,16 @@
 /* Bernio 3 – first implementation pass. Pure calculator state, no browser or network dependencies. */
+function preciseTrig(kind,x,mode){
+ const q=mode==='DEG'?90:(mode==='GRA'||mode==='GRAD')?100:Math.PI/2;
+ const limit=mode==='DEG'?9e9:(mode==='GRA'||mode==='GRAD')?1e10:5e7;
+ if(!Number.isFinite(x)||Math.abs(x)>=limit)throw Error('Math ERROR');
+ const n=Math.round(x/q),d=x-n*q,r=d*(Math.PI/2/q),k=((n%4)+4)%4;
+ if(kind==='tan'){
+   if(k%2){if(d===0)throw Error('Math ERROR');return -1/Math.tan(r);}
+   return d===0?0:Math.tan(r);
+ }
+ const a=d===0?0:Math.sin(r),b=Math.cos(r);
+ return kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];
+}
 function createFX500(){
  const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null,pending:false,constant:null,hyp:false,parts:null,partType:null,view:null,improper:false,engExp:null,other:0,chainFrac:false,stat:new Map(),percentBase:null,coordPending:null,coordPair:false,eq:null};
  const rank={'+':1,'-':1,'*':2,'/':2,'^':3,'root':3};
@@ -26,10 +38,10 @@ function createFX500(){
  const x=read(),toRad=angleFactor();
  if(['sin','cos','tan'].includes(k)&&s.hyp){s.hyp=false;show(Math[(shift?'a':'')+k+'h'](x));s.pending=false;return true;}
  s.hyp=false;
- if(['sin','cos','tan'].includes(k)&&!shift){const limit=s.angle==='DEG'?9e9:s.angle==='RAD'?5e7:1e10;if(Math.abs(x)>=limit)throw Error('-E-');if(k==='tan'&&Math.abs(Math.cos(x*toRad))<1e-14)throw Error('-E-');}
+ if(['sin','cos','tan'].includes(k)&&!shift){if(!s.ops.length)s.repeat=null;show(preciseTrig(k,x,s.angle));s.pending=false;return true;}
  const f={sqrt:shift?z=>z*z:Math.sqrt,log:shift?z=>10**z:Math.log10,ln:shift?Math.exp:Math.log,sin:shift?z=>Math.asin(z)/toRad:z=>Math.sin(z*toRad),cos:shift?z=>Math.acos(z)/toRad:z=>Math.cos(z*toRad),tan:shift?z=>Math.atan(z)/toRad:z=>Math.tan(z*toRad),neg:shift?Math.cbrt:z=>-z,min:shift?z=>1/z:z=>z,mr:shift?z=>{if(z<0||!Number.isInteger(z)||z>69)throw Error('-E-');let r=1;for(let i=2;i<=z;i++)r*=i;return r;}:()=>s.memory};
  if(k==='min'&&!shift){let v=x;if(s.ops.length){s.values.push(x);while(s.ops.length){if(s.ops.at(-1)==='(')throw Error('-E-');reduce();}v=s.values.pop();}s.memory=clean(v);show(v);s.pending=false;return;}
- if(!f[k])return false;if(!s.ops.length)s.repeat=null;let z=f[k](x);if(['sin','cos','tan'].includes(k)&&!shift&&Math.abs(z)<1e-15)z=0;show(z);s.pending=false;return true;
+ if(!f[k])return false;if(!s.ops.length)s.repeat=null;show(f[k](x));s.pending=false;return true;
  }
  function mode(k){s.select=false;if(k==='0'){reset();s.mode='COMP';s.pending=false;}
  else if(['4','5','6'].includes(k))s.angle={4:'DEG',5:'RAD',6:'GRA'}[k];
@@ -120,7 +132,7 @@ function createFX500(){
  if(k==='('&&!sh){if(levels([...s.ops,'('])>6)throw Error('-L-');s.ops.push('(');s.fresh=true;s.pending=true;return;}
  if(k===')'&&!sh){s.values.push(read());while(s.ops.length&&s.ops.at(-1)!=='(')reduce();if(s.ops.pop()!=='(')throw Error('-E-');show(s.values.pop());s.pending=false;return;}
  if(k==='='&&sh){const b=read();if(!s.ops.length){show(b/100);return;}const op=baseOp(s.ops.at(-1)),a=s.values.at(-1);if(!['+','-','*','/'].includes(op)||s.ops.length!==1)throw Error('-E-');const z=op==='/'?a/b*100:op==='*'?a*b/100:op==='+'?(a+b)/b*100:(a-b)/b*100;s.ops.pop();s.values.pop();show(z);s.percentBase=op==='*'?a:null;s.pending=false;return;}
- if(k==='='&&!sh){if(s.coordPending){const {kind,a}=s.coordPending,b=read(),f=angleFactor();if(kind==='+'&&a===0&&b===0)throw Error('-E-');if(kind==='-'&&a<0)throw Error('-E-');const x=kind==='+'?Math.hypot(a,b):a*Math.cos(b*f),y=kind==='+'?Math.atan2(b,a)/f:a*Math.sin(b*f);show(Math.abs(x)<1e-14?0:x);s.other=Math.abs(y)<1e-14?0:y;s.coordPair=true;s.coordPending=null;s.notice='SHIFT ( : druhá souřadnice';return;}if(s.constant){const {a,op}=s.constant;show(op==='^'||op==='root'?apply(op,a,read()):apply(op,read(),a));s.pending=false;return;}if(!s.ops.length&&s.repeat){show(apply(s.repeat.op,read(),s.repeat.b));return;}
+ if(k==='='&&!sh){if(s.coordPending){const {kind,a}=s.coordPending,b=read(),f=angleFactor();if(kind==='+'&&a===0&&b===0)throw Error('-E-');if(kind==='-'&&a<0)throw Error('-E-');const x=kind==='+'?Math.hypot(a,b):a*preciseTrig('cos',b,s.angle),y=kind==='+'?Math.atan2(b,a)/f:a*preciseTrig('sin',b,s.angle);show(x);s.other=clean(y);s.coordPair=true;s.coordPending=null;s.notice='SHIFT ( : druhá souřadnice';return;}if(s.constant){const {a,op}=s.constant;show(op==='^'||op==='root'?apply(op,a,read()):apply(op,read(),a));s.pending=false;return;}if(!s.ops.length&&s.repeat){show(apply(s.repeat.op,read(),s.repeat.b));return;}
  if(!s.ops.length){if(s.parts){const type=s.partType,x=read();show(x);s.view=type==='frac'?'frac':null;}else show(read());return;}
  const frac=s.chainFrac||s.partType==='frac'||s.view==='frac';s.values.push(read());while(s.ops.length){if(s.ops.at(-1)==='(')throw Error('-E-');reduce();}
  show(s.values.pop());s.view=frac?'frac':null;s.chainFrac=false;s.repeat=s.lastBinary;s.pending=false;return;}
