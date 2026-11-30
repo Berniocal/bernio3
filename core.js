@@ -9,7 +9,7 @@ function preciseTrig(kind,x,mode){
    return d===0?0:Math.tan(r);
  }
  const a=d===0?0:Math.sin(r),b=Math.cos(r);
- return kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];
+ const v=kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];return v===0?0:v;
 }
 function createFX500(){
  const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null,pending:false,constant:null,hyp:false,parts:null,partType:null,view:null,improper:false,engExp:null,other:0,chainFrac:false,stat:new Map(),percentBase:null,coordPending:null,coordPair:false,eq:null};
